@@ -13,6 +13,7 @@
     "@popupkit/db": "workspace:*",
     "bcryptjs": "^2.4.3",
     "drizzle-orm": "^0.39.3",
+    "lucide-react": "^0.576.0",
     "next": "14.2.30",
     "next-auth": "5.0.0-beta.28",
     "react": "^18.3.1",
