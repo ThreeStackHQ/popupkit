@@ -67,6 +67,23 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * Sanitize CSS color values to prevent CSS injection.
+ * Allows hex colors, rgb/rgba, hsl/hsla, and CSS named colors only.
+ * Rejects attempts to inject arbitrary CSS via backgroundColor/textColor.
+ */
+function sanitizeCssColor(value: string): string {
+  const v = value.trim();
+  // Allow: #rgb #rrggbb #rgba #rrggbbaa
+  if (/^#[0-9a-fA-F]{3,8}$/.test(v)) return v;
+  // Allow: rgb(...) rgba(...) hsl(...) hsla(...)
+  if (/^(rgb|rgba|hsl|hsla)\([^)]{0,60}\)$/.test(v)) return v;
+  // Allow: CSS named colors (letters only, max 30 chars)
+  if (/^[a-zA-Z]{1,30}$/.test(v)) return v;
+  // Anything else is potentially injected CSS — fall back to safe default
+  return "inherit";
+}
+
 function sanitizeUrl(url: string): string {
   try {
     const parsed = new URL(url);
@@ -203,17 +220,21 @@ function renderPopup(
   apiBase: string
 ): void {
   const content = variant.contentJson;
-  const popupId = popup.id;
-  const variantId = variant.id;
+  // Validate IDs are UUIDs before using in DOM to prevent injection via
+  // a compromised/spoofed API response embedding arbitrary strings.
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const popupId = UUID_RE.test(popup.id) ? popup.id : "";
+  const variantId = UUID_RE.test(variant.id) ? variant.id : "";
+  if (!popupId) return; // refuse to render with invalid ID
   const containerId = `pk-popup-${popupId}`;
 
   // Prevent duplicate rendering
   if (document.getElementById(containerId)) return;
 
   const bg = content.backgroundColor
-    ? escapeHtml(content.backgroundColor)
+    ? sanitizeCssColor(content.backgroundColor)
     : "#ffffff";
-  const fg = content.textColor ? escapeHtml(content.textColor) : "#111827";
+  const fg = content.textColor ? sanitizeCssColor(content.textColor) : "#111827";
   const title = content.title ? escapeHtml(content.title) : "";
   const body = content.body ? escapeHtml(content.body) : "";
   const ctaText = content.ctaText ? escapeHtml(content.ctaText) : "Learn More";

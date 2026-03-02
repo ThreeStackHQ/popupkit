@@ -68,6 +68,14 @@ export const users = pgTable("users", {
 
 /**
  * workspaces — tenant isolation, holds api key (pk_live_*)
+ *
+ * Security note: The full API key (pk_live_<64 hex chars>) is NEVER stored in
+ * the database. Only a SHA-256 hex digest is stored for constant-time lookup.
+ * A short preview (first 8 chars after pk_live_) is stored for UI display.
+ * The full key is shown to the user ONCE on creation and must be saved.
+ *
+ * Generation: crypto.randomBytes(32).toString("hex") → prefix with pk_live_
+ * Hashing:    crypto.createHash("sha256").update(rawKey).digest("hex")
  */
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -75,7 +83,8 @@ export const workspaces = pgTable("workspaces", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  apiKey: text("api_key").notNull().unique(), // pk_live_ + 32 bytes hex
+  apiKeyHash: text("api_key_hash").notNull().unique(), // SHA-256(pk_live_<64hex>)
+  apiKeyPreview: text("api_key_preview").notNull(), // e.g. "pk_live_ab12cd34..." (first 16 chars shown)
   plan: planTierEnum("plan").notNull().default("free"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
