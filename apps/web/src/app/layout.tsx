@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { auth } from "@/lib/auth";
+import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
   title: {
@@ -51,14 +53,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await auth();
+
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Providers session={session}>{children}</Providers>
+      </body>
     </html>
   );
 }

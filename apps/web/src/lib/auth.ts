@@ -4,10 +4,9 @@ import bcrypt from "bcryptjs";
 import { db } from "./db";
 import { users } from "@popupkit/db";
 import { eq } from "drizzle-orm";
-import { env } from "./env";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET ?? "dev-secret-change-me",
   pages: {
     signIn: "/login",
     error: "/login",
