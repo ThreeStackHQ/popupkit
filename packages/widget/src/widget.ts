@@ -133,6 +133,12 @@ function selectVariant(variants: Variant[]): Variant | null {
 
   // Weighted random selection
   const total = variants.reduce((sum, v) => sum + v.trafficWeight, 0);
+  // BUG-004 FIX: Guard against all-zero weights (would make rand=0 and always
+  // select the first variant silently). Fall back to first variant explicitly.
+  if (total === 0) {
+    setCookie(cookieKey, first.id, 30);
+    return first;
+  }
   let rand = Math.random() * total;
   for (const variant of variants) {
     rand -= variant.trafficWeight;
